@@ -17,7 +17,7 @@ from .usage import release_generation
 log = logging.getLogger(__name__)
 WORKFLOW_BUDGET_SECONDS = 27.0
 MAX_ATTEMPTS = 3
-ATTEMPT_BUDGET_SECONDS = 18.0
+ATTEMPT_BUDGET_SECONDS = 24.0
 
 
 class State(TypedDict, total=False):
@@ -85,7 +85,7 @@ def run_workflow(run_id: int):
         def gather(_state):
             docs = db.scalars(select(Document).where(Document.deal_id == deal.id)).all()
             evidence = (
-                f"Proposed investment: {budget} minor units ({currency}); use these exact cents.\n"
+                f"Proposed investment: {budget} minor units ({currency}); the application allocates the exact budget.\n"
                 f"Client: {deal.client}\nDeal: {deal.title}\nRequirements:\n{deal.requirements}\n"
             )
             for document in docs:

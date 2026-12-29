@@ -60,7 +60,7 @@ def test_transient_and_invalid_response_retry_on_same_click(client, monkeypatch)
         runs = client.get("/api/workflows", headers=h).json()
         assert len(runs) == 1 and runs[0]["status"] == "Completed", runs
         assert time.monotonic() - start < 30
-        assert len(calls) == 3 and all(0 < t <= 18.0 for t in calls)
+        assert len(calls) == 3 and all(0 < t <= 24.0 for t in calls)
         assert sum(e["name"].startswith("Provider attempt") for e in runs[0]["events"]) == 2
         p = next(p for p in client.get("/api/proposals", headers=h).json() if p["id"] == runs[0]["proposal_id"])
         assert p["total_cents"] == deal["value_cents"]
@@ -161,7 +161,7 @@ def test_compact_gemini_payload_and_http_503(monkeypatch):
     def response(request):
         payload = json.loads(request.content)
         assert payload["model"] == "gemini-helium" and payload["reasoning_effort"] == "minimal"
-        assert payload["max_tokens"] <= 1450
+        assert payload["max_tokens"] <= 800
         return httpx.Response(503)
 
     monkeypatch.setattr(
@@ -170,3 +170,23 @@ def test_compact_gemini_payload_and_http_503(monkeypatch):
     with pytest.raises(ModelRequestError, match="503") as error:
         model_client.request_model("requirements", None, timeout=1)
     assert error.value.retryable
+
+
+def test_compact_response_is_expanded_and_validated():
+    raw = {
+        "s": ["Agreed client scope."] * 5,
+        "p": [["Dashboard delivery", 50], ["Finance reconciliation", 30], ["Handover", 20]],
+        "m": [
+            ["Discovery", "Initial phase", "Confirm scope"],
+            ["Delivery", "Agreed phase", "Deliver scope"],
+            ["Handover", "Final phase", "Review requirements"],
+        ],
+        "r": ["Confirm dependencies"],
+    }
+    result = model_client.expand_response(raw, None)
+    assert set(result["sections"]) == set(SECTION_KEYS)
+    assert len(result["pricing"]) == len(result["milestones"]) == 3
+    assert result["pricing"][0]["unit_cents"] == 50
+    with pytest.raises(ValueError):
+        model_client.expand_response({**raw, "p": [["", -1]]}, None)
+    assert model_client.expand_response({"s": ["Updated terms."]}, "Terms")["sections"] == {"Terms": "Updated terms."}

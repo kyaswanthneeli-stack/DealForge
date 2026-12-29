@@ -1,0 +1,97 @@
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+Stage = Literal["Discovery", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
+SECTION_KEYS = ("Executive summary", "Scope of work", "Deliverables", "Approach", "Terms")
+
+
+class Login(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class DealInput(BaseModel):
+    title: str = Field(min_length=2, max_length=180)
+    client: str = Field(min_length=2, max_length=120)
+    contact: str = Field(default="", max_length=120)
+    requirements: str = Field(default="", max_length=40000)
+    value_cents: int = Field(default=0, ge=0, le=1_000_000_000)
+    stage: Stage = "Discovery"
+    due: str = ""
+
+    @field_validator("due")
+    @classmethod
+    def validate_due(cls, value):
+        if value:
+            from datetime import date
+            date.fromisoformat(value)
+        return value
+
+
+class PriceItem(BaseModel):
+    name: str = Field(min_length=1, max_length=180)
+    quantity: int = Field(ge=1, le=10000)
+    unit_cents: int = Field(ge=0, le=100_000_000)
+
+
+class Milestone(BaseModel):
+    name: str = Field(min_length=1, max_length=180)
+    duration: str = Field(min_length=1, max_length=100)
+    description: str = Field(default="", max_length=1000)
+
+
+class ProposalContent(BaseModel):
+    title: str = Field(min_length=2, max_length=180)
+    sections: dict[str, str]
+    pricing: list[PriceItem] = Field(default_factory=list, max_length=50)
+    milestones: list[Milestone] = Field(default_factory=list, max_length=30)
+
+    @field_validator("sections")
+    @classmethod
+    def validate_sections(cls, value):
+        if set(value) != set(SECTION_KEYS) or any(len(v) > 20000 for v in value.values()):
+            raise ValueError("Use the five supported document sections, each under 20,000 characters.")
+        return value
+
+    @field_validator("pricing")
+    @classmethod
+    def validate_total(cls, prices):
+        if sum(p.quantity * p.unit_cents for p in prices) > 1_000_000_000:
+            raise ValueError("Total exceeds the supported limit.")
+        return prices
+
+
+class ProposalUpdate(ProposalContent):
+    version: int = Field(ge=1)
+
+
+class GenerateInput(BaseModel):
+    proposal_id: int | None = None
+    section: str | None = None
+
+    @field_validator("section")
+    @classmethod
+    def valid_section(cls, v):
+        if v is not None and v not in SECTION_KEYS:
+            raise ValueError("Unknown section")
+        return v
+
+
+class Decision(BaseModel):
+    decision: Literal["Accepted", "Rejected", "Changes requested"]
+    name: str = Field(min_length=2, max_length=120)
+    note: str = Field(default="", max_length=4000)
+
+
+class MessageInput(BaseModel):
+    name: str = Field(default="", max_length=120)
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class WorkspaceUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+
+
+class ProposalCreate(BaseModel):
+    deal_id: int

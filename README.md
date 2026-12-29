@@ -4,7 +4,7 @@ A proposal and deal-room workspace for sales and delivery teams. Internal users 
 
 ## Run with PostgreSQL (Docker Compose)
 
-Requires Docker Compose and a Gemini API key for live proposal generation. The OpenAI-compatible endpoint is preconfigured in `.env.example`.
+Requires Docker Compose and a Gemini API key for live proposal generation. The OpenAI-compatible endpoint and verified model are preconfigured in `.env.example`. Compose binds PostgreSQL to `127.0.0.1:5432` for local development.
 
 ```sh
 cp .env.example .env

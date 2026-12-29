@@ -1,0 +1,88 @@
+{
+  "provider": "Gemini API",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "configured_model": "gemini-helium",
+  "credential_configured": true,
+  "failed_attempts": [
+    {
+      "model": "gemini-2.5-flash",
+      "http_status": 404,
+      "workflow_duration_ms": 514,
+      "failed_step": "Proposal drafting",
+      "provider_message": "No longer available to new users; provider recommends gemini-3.5-flash-lite."
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "http_status": 503,
+      "workflow_duration_ms": 1740,
+      "failed_step": "Proposal drafting"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "http_status": 503,
+      "workflow_duration_ms": 2232,
+      "failed_step": "Proposal drafting",
+      "retry_of": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "status": "Timed out",
+      "timeout_seconds": 45
+    }
+  ],
+  "successful_live_run": {
+    "model": "gemini-helium",
+    "database": "isolated SQLite verification database",
+    "document_extracted_characters": 127,
+    "workflow_status": "Completed",
+    "duration_ms": 44877,
+    "events": [
+      {
+        "name": "Document and requirements",
+        "status": "Completed",
+        "duration_ms": 3
+      },
+      {
+        "name": "Proposal drafting",
+        "status": "Completed",
+        "duration_ms": 44814
+      },
+      {
+        "name": "Schema and pricing validation",
+        "status": "Completed",
+        "duration_ms": 0
+      },
+      {
+        "name": "Version persistence",
+        "status": "Completed",
+        "duration_ms": 5
+      }
+    ],
+    "generated_output": {
+      "sections": 5,
+      "pricing_items": 0,
+      "milestones": 3,
+      "risks": 5
+    },
+    "section_regeneration": {
+      "section": "Executive summary",
+      "status": "Completed",
+      "duration_ms": 45903,
+      "events": [
+        3,
+        45836,
+        0,
+        3
+      ]
+    },
+    "manual_edit_and_client_flow": {
+      "pricing_total_cents": 1200000,
+      "approval": "Passed",
+      "publication": "Passed",
+      "client_room": "Opened",
+      "client_message_http_status": 201,
+      "decision": "Accepted"
+    }
+  },
+  "sanitized": true
+}

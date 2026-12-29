@@ -126,7 +126,7 @@ async def _request(evidence: str, section: str | None, timeout: float) -> dict:
         header = exc.response.headers.get("retry-after")
         if header:
             try:
-                retry_after = min(max(float(header), 0.0), 10.0)
+                retry_after = min(max(float(header), 0.0), 60.0)
             except ValueError:
                 retry_after = None
         message = (

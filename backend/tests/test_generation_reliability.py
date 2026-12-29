@@ -83,7 +83,7 @@ def test_exhausted_attempts_refund_workspace_and_global_budget(client, monkeypat
     r = client.post(f"/api/deals/{deal['id']}/generate", headers=h, json={})
     assert r.status_code == 202
     failed = client.get("/api/workflows", headers=h).json()[0]
-    assert failed["status"] == "Failed" and len(calls) == 3
+    assert failed["status"] == "Failed" and len(calls) == 5
     assert failed["proposal_id"] is None
     assert client.get("/api/me", headers=h).json()["generation"]["remaining"] == 10
     with SessionLocal() as db:
@@ -238,6 +238,6 @@ def test_http_429_is_retryable_with_human_message(monkeypatch):
         model_client.request_model("requirements", None, timeout=1)
     assert error.value.retryable and error.value.retry_after == 2.0
     assert "429" not in str(error.value)
-    assert workflow._backoff_seconds(1, None) == 1.0
-    assert workflow._backoff_seconds(2, None) == 2.0
-    assert workflow._backoff_seconds(1, 2.0) == 2.0
+    assert [workflow._backoff_seconds(a, None) for a in (1, 2, 3, 4)] == [2.0, 4.0, 8.0, 15.0]
+    assert workflow._backoff_seconds(1, 30.0) == 30.0
+    assert workflow.MAX_ATTEMPTS == 5 and workflow.WORKFLOW_BUDGET_SECONDS == 90.0

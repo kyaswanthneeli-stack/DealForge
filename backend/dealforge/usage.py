@@ -128,7 +128,7 @@ def release_generation(db: Session, run: WorkflowRun, workspace_id: int):
 
 def recover_stale_generations(db: Session, workspace_id: int | None = None):
     """Reclaim abandoned reservations after a deployment or worker interruption."""
-    cutoff = now() - timedelta(seconds=90)
+    cutoff = now() - timedelta(seconds=180)  # beyond the 90s workflow budget
     query = (
         select(WorkflowRun, Deal.workspace_id)
         .join(Deal)

@@ -15,15 +15,19 @@ from .services import add_version, editable, new_proposal, record, total
 from .usage import release_generation
 
 log = logging.getLogger(__name__)
-WORKFLOW_BUDGET_SECONDS = 27.0
-MAX_ATTEMPTS = 3
+WORKFLOW_BUDGET_SECONDS = 90.0
+MAX_ATTEMPTS = 5
 ATTEMPT_BUDGET_SECONDS = 13.0
 _sleep = time.sleep
 
 
+_BACKOFF_SECONDS = (2.0, 4.0, 8.0, 15.0)
+
+
 def _backoff_seconds(attempt: int, retry_after: float | None) -> float:
-    """Exponential backoff (1s, 2s), honouring a provider Retry-After hint."""
-    return max(1.0 * 2 ** (attempt - 1), min(retry_after or 0.0, 5.0))
+    """Backoff 2s, 4s, 8s, 15s, honouring a provider Retry-After hint (capped at 60s)."""
+    base = _BACKOFF_SECONDS[min(attempt, len(_BACKOFF_SECONDS)) - 1]
+    return max(base, min(retry_after or 0.0, 60.0))
 
 
 class State(TypedDict, total=False):

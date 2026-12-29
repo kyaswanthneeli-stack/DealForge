@@ -1,0 +1,186 @@
+{
+  "layouts": [
+    {
+      "page": "Overview",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "page": "Deals",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "page": "Proposals",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "page": "DealRooms",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "page": "Agent Operations",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "page": "Analytics",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "page": "Settings",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "page": "Proposal Studio",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "page": "Client DealRoom",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "page": "Overview",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "page": "Deals",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "page": "Proposals",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "page": "DealRooms",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "page": "Agent Operations",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "page": "Analytics",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "page": "Settings",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "page": "Proposal Studio",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "page": "Client DealRoom",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "page": "Overview",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "page": "Deals",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "page": "Proposals",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "page": "DealRooms",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "page": "Agent Operations",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "page": "Analytics",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "page": "Settings",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "page": "Proposal Studio",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "page": "Client DealRoom",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "page": "Overview",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "page": "Deals",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "page": "Proposals",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "page": "DealRooms",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "page": "Agent Operations",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "page": "Analytics",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "page": "Settings",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "page": "Proposal Studio",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "page": "Client DealRoom",
+      "width": 390,
+      "overflow": false
+    }
+  ],
+  "browser_errors": [],
+  "autosave": "passed"
+}

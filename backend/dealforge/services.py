@@ -11,7 +11,9 @@ def iso(value):
 
 
 def deal_dict(deal: Deal):
-    return {k: getattr(deal, k) for k in ("id", "title", "client", "contact", "stage", "value_cents", "requirements", "due")} | {"updated_at": iso(deal.updated_at)}
+    return {
+        k: getattr(deal, k) for k in ("id", "title", "client", "contact", "stage", "value_cents", "requirements", "due")
+    } | {"updated_at": iso(deal.updated_at)}
 
 
 def total(pricing):
@@ -19,14 +21,21 @@ def total(pricing):
 
 
 def proposal_dict(proposal: Proposal):
-    return {k: getattr(proposal, k) for k in ("id", "deal_id", "title", "status", "sections", "pricing", "milestones", "risks", "version")} | {
-        "total_cents": total(proposal.pricing), "updated_at": iso(proposal.updated_at)
-    }
+    return {
+        k: getattr(proposal, k)
+        for k in ("id", "deal_id", "title", "status", "sections", "pricing", "milestones", "risks", "version")
+    } | {"total_cents": total(proposal.pricing), "updated_at": iso(proposal.updated_at)}
 
 
 def snapshot(proposal, deal, workspace, docs):
-    return proposal_dict(proposal) | {"client": deal.client, "company": workspace.name, "currency": workspace.currency,
-                                       "documents": [{"id": d.id, "name": d.name} for d in docs]}
+    content = proposal_dict(proposal)
+    content.pop("risks", None)
+    return content | {
+        "client": deal.client,
+        "company": workspace.name,
+        "currency": workspace.currency,
+        "documents": [{"id": d.id, "name": d.name} for d in docs if d.share_with_client],
+    }
 
 
 def add_version(db, proposal):
@@ -60,14 +69,18 @@ def editable(proposal):
 
 
 def room_for(db, workspace_id, room_id):
-    room = db.scalar(select(Room).join(Proposal).join(Deal).where(Room.id == room_id, Deal.workspace_id == workspace_id))
+    room = db.scalar(
+        select(Room).join(Proposal).join(Deal).where(Room.id == room_id, Deal.workspace_id == workspace_id)
+    )
     if room is None:
         raise HTTPException(404, "DealRoom not found.")
     return room
 
 
 def new_proposal(db, deal):
-    proposal = Proposal(deal_id=deal.id, title=deal.title, sections={k: "" for k in SECTION_KEYS}, pricing=[], milestones=[], risks=[])
+    proposal = Proposal(
+        deal_id=deal.id, title=deal.title, sections={k: "" for k in SECTION_KEYS}, pricing=[], milestones=[], risks=[]
+    )
     db.add(proposal)
     db.flush()
     add_version(db, proposal)

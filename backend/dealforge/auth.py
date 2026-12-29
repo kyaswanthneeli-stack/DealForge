@@ -30,7 +30,8 @@ def verify_password(password: str, encoded: str) -> bool:
 def token_for(user: User) -> str:
     return jwt.encode(
         {"sub": str(user.id), "exp": datetime.now(timezone.utc) + timedelta(minutes=settings().token_minutes)},
-        settings().jwt_secret, algorithm="HS256",
+        settings().jwt_secret,
+        algorithm="HS256",
     )
 
 
@@ -38,7 +39,9 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
     try:
         if credentials is None:
             raise ValueError("Missing token")
-        claims = jwt.decode(credentials.credentials, settings().jwt_secret, algorithms=["HS256"], options={"require": ["exp", "sub"]})
+        claims = jwt.decode(
+            credentials.credentials, settings().jwt_secret, algorithms=["HS256"], options={"require": ["exp", "sub"]}
+        )
         user = db.get(User, int(claims["sub"]))
         if user is None:
             raise ValueError("Unknown user")

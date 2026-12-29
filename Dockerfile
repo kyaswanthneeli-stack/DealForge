@@ -15,4 +15,4 @@ ENV FRONTEND_DIR=/app/frontend/dist
 RUN useradd --create-home --uid 10001 dealforge && chown -R dealforge:dealforge /app
 USER dealforge
 EXPOSE 8000
-CMD ["sh","-c","alembic upgrade head && if [ \"$DEMO_SEED\" = true ]; then python -m dealforge.seed --demo; fi && exec uvicorn dealforge.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh","-c","alembic upgrade head && if [ \"$DEMO_SEED\" = true ]; then python -m dealforge.seed --demo; fi && exec uvicorn dealforge.main:app --host 0.0.0.0 --port 8000 --no-access-log"]

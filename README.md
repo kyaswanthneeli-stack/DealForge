@@ -105,3 +105,15 @@ Interactive schemas: http://localhost:8000/docs.
 Use HTTPS at the reverse proxy, a strong deployment-only JWT secret, an external PostgreSQL backup policy, private model credentials and demo mode off. Serve a single application instance for this MVP. Long-running workflows use FastAPI background tasks, not a durable distributed queue; an interrupted process can leave queued/running records requiring administrative recovery. A production system should use a durable worker, rate limiting, an identity provider with roles/MFA, expiring/revocable share links, and file malware scanning. OCR, email delivery, e-signature verification and cross-workspace membership are not included. Source documents are capped at 10 MB and the model input is bounded to 100,000 characters. Client acceptance is an application decision record, not a validated electronic signature. Model-generated material requires human review; no live provider can run without a configured API key. The automated success test uses an explicitly mocked model, not a fabricated production result.
 
 The demonstration records are fictional and marked as demo data. Live analytics derive from the persisted records. Do not use real sensitive client information in the demo, and review your assessment's AI-use disclosure requirements.
+
+For optional browser regression coverage after building the frontend:
+
+```sh
+pip install playwright
+python -m playwright install chromium
+python scripts/browser_smoke.py
+```
+
+The script starts an isolated SQLite demo, renders the internal screens and client document at 1440, 1280, 768 and 390 pixels, checks for document-level overflow, verifies that autosaved edits survive a reload, and reports browser exceptions.
+
+See [verification/README.md](verification/README.md) and [verification/browser-report.json](verification/browser-report.json) for executed checks and limitations. The source archive also includes a built frontend for quick local inspection and a Git bundle with the actual commit history.

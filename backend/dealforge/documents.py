@@ -35,7 +35,9 @@ def extract(filename: str, content: bytes):
     except HTTPException:
         raise
     except Exception:
-        raise HTTPException(422, "Unable to read the document. Check that it is not corrupt or password protected.") from None
+        raise HTTPException(
+            422, "Unable to read the document. Check that it is not corrupt or password protected."
+        ) from None
     if not text.strip():
         raise HTTPException(422, "No readable text found. Scanned PDFs need OCR before upload.")
     return text[:100000], mime

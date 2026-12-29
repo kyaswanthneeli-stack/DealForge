@@ -23,7 +23,14 @@ def client():
             workspace = Workspace(name=name.title())
             db.add(workspace)
             db.flush()
-            db.add(User(workspace_id=workspace.id, name=name, email=name+"@example.test", password_hash=hash_password("test-password")))
+            db.add(
+                User(
+                    workspace_id=workspace.id,
+                    name=name,
+                    email=name + "@example.test",
+                    password_hash=hash_password("test-password"),
+                )
+            )
         db.commit()
     with TestClient(app) as c:
         yield c
@@ -32,7 +39,8 @@ def client():
 @pytest.fixture
 def auth(client):
     def login(name="alice"):
-        response = client.post("/api/auth/login", json={"email": name+"@example.test", "password": "test-password"})
+        response = client.post("/api/auth/login", json={"email": name + "@example.test", "password": "test-password"})
         assert response.status_code == 200
-        return {"Authorization": "Bearer "+response.json()["token"]}
+        return {"Authorization": "Bearer " + response.json()["token"]}
+
     return login

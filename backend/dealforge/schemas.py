@@ -25,6 +25,7 @@ class DealInput(BaseModel):
     def validate_due(cls, value):
         if value:
             from datetime import date
+
             date.fromisoformat(value)
         return value
 
@@ -95,3 +96,89 @@ class WorkspaceUpdate(BaseModel):
 
 class ProposalCreate(BaseModel):
     deal_id: int
+
+
+class DealOutput(DealInput):
+    id: int
+    updated_at: str
+
+
+class ProposalOutput(ProposalContent):
+    id: int
+    deal_id: int
+    status: str
+    risks: list[str]
+    version: int
+    total_cents: int
+    updated_at: str
+
+
+class DocumentOutput(BaseModel):
+    id: int
+    name: str
+    characters: int
+    share_with_client: bool
+    created_at: str
+
+
+class WorkflowStep(BaseModel):
+    name: str
+    status: Literal["Completed", "Failed"]
+    duration_ms: int
+    summary: str
+
+
+class WorkflowOutput(BaseModel):
+    id: int
+    deal_id: int
+    proposal_id: int | None
+    status: Literal["Queued", "Running", "Completed", "Failed"]
+    section: str | None
+    retry_of: int | None
+    error: str
+    events: list[WorkflowStep]
+    duration_ms: int | None
+    started_at: str
+
+
+class DocumentReference(BaseModel):
+    id: int
+    name: str
+
+
+class SnapshotOutput(ProposalContent):
+    id: int
+    deal_id: int
+    status: str
+    version: int
+    total_cents: int
+    updated_at: str
+    client: str
+    company: str
+    currency: str
+    documents: list[DocumentReference]
+
+
+class RoomOutput(BaseModel):
+    id: int
+    proposal_id: int
+    token: str
+    status: str
+    created_at: str
+    decided_at: str | None
+    snapshot: SnapshotOutput
+
+
+class MessageOutput(BaseModel):
+    id: int
+    author: str
+    side: Literal["client", "team"]
+    body: str
+    created_at: str
+
+
+class PublicRoomOutput(BaseModel):
+    status: str
+    snapshot: SnapshotOutput
+    messages: list[MessageOutput]
+    decided_at: str | None

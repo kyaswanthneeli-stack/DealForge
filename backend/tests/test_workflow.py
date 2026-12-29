@@ -88,7 +88,7 @@ def test_generation_with_test_provider(client, auth, monkeypatch):
     deal_id = create_deal(client, a)
     # Explicit test double for a model provider; never used in the application.
     monkeypatch.setattr(
-        workflow, "request_model", lambda evidence, section: proposal_content() | {"risks": ["Confirm scope"]}
+        workflow, "request_model", lambda evidence, section, **kwargs: proposal_content() | {"risks": ["Confirm scope"]}
     )
     assert client.post(f"/api/deals/{deal_id}/generate", headers=a, json={}).status_code == 202
     run = client.get("/api/workflows", headers=a).json()[0]
@@ -101,7 +101,7 @@ def test_generation_with_test_provider(client, auth, monkeypatch):
     monkeypatch.setattr(
         workflow,
         "request_model",
-        lambda evidence, section: proposal_content() | {"sections": {key: "Updated" for key in SECTION_KEYS}},
+        lambda evidence, section, **kwargs: proposal_content() | {"sections": {key: "Updated" for key in SECTION_KEYS}},
     )
     assert (
         client.post(

@@ -59,7 +59,7 @@ from .schemas import (
     MessageOutput,
 )
 from .workflow import run_workflow
-from .usage import consume, generation_usage, period_keys, reserve_generation
+from .usage import consume, generation_usage, period_keys, recover_stale_generations, reserve_generation
 
 router = APIRouter(prefix="/api")
 
@@ -460,6 +460,7 @@ def run_dict(run):
 
 @router.get("/workflows", response_model=list[WorkflowOutput])
 def workflows(user: User = Depends(current_user), db: Session = Depends(db_session)):
+    recover_stale_generations(db, user.workspace_id)
     return [
         run_dict(r)
         for r in db.scalars(
@@ -473,6 +474,7 @@ def workflows(user: User = Depends(current_user), db: Session = Depends(db_sessi
 
 
 def enqueue(db, deal, payload, tasks, retry_of=None):
+    recover_stale_generations(db)
     db.refresh(deal, with_for_update=True)
     if payload.proposal_id:
         proposal = owned_proposal(db, deal.workspace_id, payload.proposal_id)
@@ -488,8 +490,10 @@ def enqueue(db, deal, payload, tasks, retry_of=None):
     )
     if running:
         raise HTTPException(409, "A workflow is already active for this deal.")
-    reserve_generation(db, db.get(Workspace, deal.workspace_id))
-    run = WorkflowRun(deal_id=deal.id, proposal_id=payload.proposal_id, section=payload.section, retry_of=retry_of)
+    day = reserve_generation(db, db.get(Workspace, deal.workspace_id))
+    run = WorkflowRun(
+        deal_id=deal.id, proposal_id=payload.proposal_id, section=payload.section, retry_of=retry_of, quota_day=day
+    )
     db.add(run)
     db.commit()
     tasks.add_task(run_workflow, run.id)

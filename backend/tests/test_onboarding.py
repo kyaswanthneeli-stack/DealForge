@@ -96,7 +96,7 @@ def test_ai_limits_apply_to_generation_and_retries(client, auth, monkeypatch):
     monkeypatch.setattr(
         workflow,
         "request_model",
-        lambda *_: {
+        lambda *_, **kwargs: {
             "title": "Test proposal",
             "sections": {key: "Reviewed text" for key in SECTION_KEYS},
             "pricing": [],
@@ -134,7 +134,7 @@ def test_ai_limits_apply_to_generation_and_retries(client, auth, monkeypatch):
     assert len(client.get("/api/workflows", headers=a).json()) == 1
 
 
-def test_failed_retry_consumes_quota(client, auth, monkeypatch):
+def test_failed_retry_releases_quota(client, auth, monkeypatch):
     monkeypatch.setattr(settings(), "ai_workspace_daily_limit", 2)
     a = auth()
     d = client.post(
@@ -147,7 +147,8 @@ def test_failed_retry_consumes_quota(client, auth, monkeypatch):
     assert r.status_code == 202
     retry = client.post(f"/api/workflows/{r.json()['id']}/retry", headers=a)
     assert retry.status_code == 202
-    assert client.post(f"/api/workflows/{retry.json()['id']}/retry", headers=a).status_code == 429
+    assert client.post(f"/api/workflows/{retry.json()['id']}/retry", headers=a).status_code == 202
+    assert client.get("/api/me", headers=a).json()["generation"]["remaining"] == 2
 
 
 def test_atomic_counter_cannot_exceed_limit(client):

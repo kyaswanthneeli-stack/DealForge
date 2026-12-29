@@ -2,15 +2,16 @@
 
 import hashlib
 import hmac
+from datetime import timedelta
 
 from fastapi import HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .models import UsageBucket, Workspace, now
+from .models import Deal, UsageBucket, WorkflowRun, Workspace, now
 
 
 def scope_key(value: str) -> str:
@@ -73,7 +74,7 @@ def generation_usage(db: Session, workspace: Workspace) -> dict:
     return {"daily_limit": limit, "remaining": max(0, limit - used)}
 
 
-def reserve_generation(db: Session, workspace: Workspace):
+def reserve_generation(db: Session, workspace: Workspace) -> str:
     _, day, month = period_keys()
     config = settings()
     consume(
@@ -97,3 +98,52 @@ def reserve_generation(db: Session, workspace: Workspace):
         generation_limit(workspace),
         "Your workspace has reached its daily AI generation limit. Try again tomorrow (UTC).",
     )
+
+    # Failed calls still consume actual provider capacity; separate anti-abuse
+    # ceilings do not reduce a visitor's successful-generation allowance.
+    message = "Too many generation requests. Please try again later."
+    consume(db, "ai:attempt:month", month, max(config.ai_global_monthly_limit * 3, 1), message)
+    consume(db, "ai:attempt:day", day, max(config.ai_global_daily_limit * 3, 1), message)
+    consume(db, f"ai:attempt:workspace:{workspace.id}", day, max(generation_limit(workspace) * 3, 6), message)
+    return day
+
+
+def release_generation(db: Session, run: WorkflowRun, workspace_id: int):
+    """Release the original reservation exactly once, even across UTC midnight."""
+    if run.quota_day is None:
+        return
+    day = run.quota_day
+    for scope, period in (
+        ("ai:global:month", day[:7]),
+        ("ai:global:day", day),
+        (f"ai:workspace:{workspace_id}", day),
+    ):
+        db.execute(
+            update(UsageBucket)
+            .where(UsageBucket.scope == scope, UsageBucket.period == period, UsageBucket.count > 0)
+            .values(count=UsageBucket.count - 1)
+        )
+    run.quota_day = None
+
+
+def recover_stale_generations(db: Session, workspace_id: int | None = None):
+    """Reclaim abandoned reservations after a deployment or worker interruption."""
+    cutoff = now() - timedelta(seconds=90)
+    query = (
+        select(WorkflowRun, Deal.workspace_id)
+        .join(Deal)
+        .where(WorkflowRun.status.in_(["Queued", "Running"]), WorkflowRun.started_at < cutoff)
+        .order_by(WorkflowRun.id)
+        .with_for_update(of=WorkflowRun, skip_locked=True)
+    )
+    if workspace_id is not None:
+        query = query.where(Deal.workspace_id == workspace_id)
+    rows = db.execute(query).all()
+    for run, owner_id in rows:
+        release_generation(db, run, owner_id)
+        run.status = "Failed"
+        run.error = "Generation was interrupted. No generation allowance was used. Try again."
+        # Actual completion time is unavailable after a process interruption.
+        run.duration_ms = None
+    if rows:
+        db.commit()

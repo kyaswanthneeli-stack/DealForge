@@ -32,7 +32,7 @@ def test_full_generation_has_client_ready_pricing_and_terms(client, auth, monkey
         },
     ).json()
 
-    def model(evidence, section):
+    def model(evidence, section, **kwargs):
         assert "4850099 minor units (USD)" in evidence
         return {
             "title": "Warehouse visibility",

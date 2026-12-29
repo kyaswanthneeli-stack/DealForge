@@ -120,6 +120,7 @@ class WorkflowRun(Base):
     events: Mapped[list] = mapped_column(JSON, default=list)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quota_day: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
 
 class UsageBucket(Base):

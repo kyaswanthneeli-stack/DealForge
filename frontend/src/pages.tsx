@@ -895,12 +895,27 @@ export function Agents({
   const [filter, setFilter] = useState("All runs");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const hasActiveRuns = runs.some(
+    (run) => run.status === "Queued" || run.status === "Running",
+  );
   useEffect(() => {
-    const timer = setInterval(() => {
-      void refresh().catch((e) => setError(err(e)));
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [refresh]);
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        await refresh();
+      } catch (e) {
+        if (!cancelled) setError(err(e));
+      } finally {
+        if (!cancelled) timer = setTimeout(poll, hasActiveRuns ? 1000 : 4000);
+      }
+    }
+    timer = setTimeout(poll, hasActiveRuns ? 1000 : 4000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [refresh, hasActiveRuns]);
   async function retry(id: number) {
     setBusy(true);
     setError("");
@@ -935,7 +950,8 @@ export function Agents({
             {user.generation.remaining} of {user.generation.daily_limit} AI
             generations remaining today.
           </strong>{" "}
-          Resets at midnight UTC. Retries count toward the limit.
+          Resets at midnight UTC. Only successfully saved generations use an
+          allowance.
         </span>
       </div>
       {!user.generation_available && (
@@ -967,7 +983,7 @@ export function Agents({
           ))}
         </select>
         <span className="small muted">
-          {visible.length} executions · refreshes every 3 seconds
+          {visible.length} executions · updates automatically
         </span>
       </div>
       <Panel title="Execution history">
@@ -1244,8 +1260,8 @@ export function SettingsPage({
               value={user.generation.remaining}
             />
             <p className="muted small">
-              Resets at midnight UTC. Retries count toward the daily limit.
-              Shared application limits also apply.
+              Resets at midnight UTC. Unsuccessful attempts restore reserved
+              allowance. Shared application limits also apply.
             </p>
           </div>
         </Panel>

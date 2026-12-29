@@ -1,0 +1,45 @@
+from contextlib import asynccontextmanager
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from .api import router
+from .config import settings
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    if len(settings().jwt_secret) < 32:
+        raise RuntimeError("Set JWT_SECRET to at least 32 random characters.")
+    yield
+
+
+app = FastAPI(title="DealForge API", version="1.0.0", lifespan=lifespan)
+app.include_router(router)
+
+
+@app.middleware("http")
+async def response_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    if request.url.path.startswith("/api"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+dist = settings().frontend_dir
+if (dist / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def frontend(path: str):
+    if path.startswith("api/") or not (dist / "index.html").is_file():
+        return JSONResponse({"detail": "Not found"}, 404)
+    return FileResponse(dist / "index.html")

@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -26,7 +20,7 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/inter/700.css";
 import "./styles.css";
-import { api, hasToken, post, setToken } from "./api";
+import { api, hasToken, setToken } from "./api";
 import { Logo, Btn, ErrorBox, Loading, err, Empty } from "./ui";
 import {
   Dashboard,
@@ -39,6 +33,7 @@ import {
 } from "./pages";
 import { Editor } from "./editor";
 import { ClientRoom } from "./client";
+import { AuthPage } from "./auth-page";
 import type { User, Deal, Proposal, Overview, Room, Run } from "./types";
 
 const navigation = [
@@ -57,102 +52,6 @@ function route() {
     id: id !== undefined ? Number(id) : undefined,
   };
 }
-function Login({ onLogin }: { onLogin: (u: User) => void }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [demo, setDemo] = useState(false);
-  useEffect(() => {
-    api<{ demo: boolean }>("/config")
-      .then((c) => setDemo(c.demo))
-      .catch(() => null);
-  }, []);
-  async function signIn(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const r = await post<{ token: string; user: User }>("/auth/login", {
-        email,
-        password,
-      });
-      setToken(r.token);
-      onLogin(r.user);
-    } catch (e) {
-      setError(err(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="login-shell">
-      <div className="login-left">
-        <Logo />
-        <div className="login-intro">
-          <div className="login-line" />
-          <h1>
-            Better proposals.
-            <br />
-            Clearer decisions.
-          </h1>
-          <p>
-            Manage the business relationship from first opportunity to client
-            sign-off.
-          </p>
-        </div>
-        <span>DealForge · Sales workspace</span>
-      </div>
-      <main className="login-right">
-        <div className="login-form">
-          <h1>Sign in</h1>
-          <p>Access your DealForge workspace.</p>
-          <form onSubmit={signIn} className="form compact">
-            <ErrorBox message={error} />
-            <label>
-              Email address
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
-              />
-            </label>
-            <label>
-              Password
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-            <Btn variant="primary" type="submit" disabled={busy}>
-              {busy ? "Signing in…" : "Sign in"}
-            </Btn>
-          </form>
-          {demo && (
-            <div className="demo-login">
-              <strong>Demonstration workspace</strong>
-              <p>Use the seeded sample records to explore DealForge.</p>
-              <Btn
-                onClick={() => {
-                  setEmail("demo@dealforge.local");
-                  setPassword("DealForgeDemo!2026");
-                }}
-              >
-                Use demo credentials
-              </Btn>
-            </div>
-          )}
-        </div>
-      </main>
-    </div>
-  );
-}
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(hasToken());
@@ -166,6 +65,17 @@ function App() {
   const [overview, setOverview] = useState<Overview>();
   const [error, setError] = useState("");
   const dirtyRef = useRef(false);
+  const sessionEpoch = useRef(0);
+  const clearWorkspace = useCallback(() => {
+    sessionEpoch.current++;
+    setDeals([]);
+    setProposals([]);
+    setRooms([]);
+    setRuns([]);
+    setOverview(undefined);
+    setError("");
+  }, []);
+
   useEffect(() => {
     if (hasToken())
       api<User>("/me")
@@ -174,12 +84,13 @@ function App() {
         .finally(() => setChecking(false));
     const expire = () => {
       setUser(null);
-      setOverview(undefined);
+      clearWorkspace();
     };
     window.addEventListener("session-expired", expire);
     return () => window.removeEventListener("session-expired", expire);
-  }, []);
+  }, [clearWorkspace]);
   const refresh = useCallback(async () => {
+    const epoch = sessionEpoch.current;
     const [d, p, r, w, o] = await Promise.all([
       api<Deal[]>("/deals"),
       api<Proposal[]>("/proposals"),
@@ -187,6 +98,7 @@ function App() {
       api<Run[]>("/workflows"),
       api<Overview>("/overview"),
     ]);
+    if (epoch !== sessionEpoch.current) return;
     setDeals(d);
     setProposals(p);
     setRooms(r);
@@ -231,11 +143,20 @@ function App() {
     if (dirtyRef.current && !confirm("Sign out with unsaved changes?")) return;
     setToken("");
     setUser(null);
-    setOverview(undefined);
+    clearWorkspace();
     setAccount(false);
   }
   if (checking) return <Loading />;
-  if (!user) return <Login onLogin={setUser} />;
+  if (!user)
+    return (
+      <AuthPage
+        onLogin={(u) => {
+          clearWorkspace();
+          go("overview");
+          setUser(u);
+        }}
+      />
+    );
   const { page, id } = locationState;
   const title = navigation.find((n) => n[0] === page)?.[1] || "Overview";
   const selected = proposals.find((p) => p.id === id);
@@ -294,7 +215,9 @@ function App() {
               </span>
               <span>
                 <strong>{user.name}</strong>
-                <small>{user.email}</small>
+                <small>
+                  {user.demo_expires_at ? "Temporary demo" : user.email}
+                </small>
               </span>
               <ChevronDown size={15} />
             </button>
@@ -417,7 +340,7 @@ function App() {
                   deals={deals}
                   refresh={refresh}
                   go={go}
-                  user={user}
+                  user={{ ...user, generation: overview.generation }}
                 />
               )}
               {page === "analytics" && (
@@ -428,7 +351,10 @@ function App() {
                 />
               )}
               {page === "settings" && (
-                <SettingsPage user={user} update={setUser} />
+                <SettingsPage
+                  user={{ ...user, generation: overview.generation }}
+                  update={setUser}
+                />
               )}
             </>
           )}

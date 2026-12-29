@@ -1,3 +1,4 @@
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -9,6 +10,66 @@ SECTION_KEYS = ("Executive summary", "Scope of work", "Deliverables", "Approach"
 class Login(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=256)
+
+
+class Register(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=12, max_length=128)
+    name: str = Field(min_length=2, max_length=120)
+    workspace: str = Field(min_length=2, max_length=120)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        if not isinstance(value, str):
+            raise ValueError("Enter a valid email address.")
+        email = value.strip().lower()
+        local, sep, domain = email.rpartition("@")
+        if (
+            not sep
+            or len(local) > 64
+            or not re.fullmatch(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+", local)
+            or local.startswith(".")
+            or local.endswith(".")
+            or ".." in local
+            or not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", domain)
+            or domain == "dealforge.invalid"
+            or domain.endswith(".dealforge.invalid")
+        ):
+            raise ValueError("Enter a valid email address.")
+        return email
+
+    @field_validator("name", "workspace", mode="before")
+    @classmethod
+    def clean_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class GenerationUsage(BaseModel):
+    daily_limit: int = Field(ge=0)
+    remaining: int = Field(ge=0)
+
+
+class WorkspaceInfo(BaseModel):
+    id: int
+    name: str
+    currency: str
+
+
+class UserInfo(BaseModel):
+    name: str
+    email: str
+    workspace: WorkspaceInfo
+    model_configured: bool
+    model: str
+    demo: bool
+    demo_expires_at: str | None
+    generation: GenerationUsage
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: UserInfo
 
 
 class DealInput(BaseModel):

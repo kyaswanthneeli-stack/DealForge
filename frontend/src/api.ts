@@ -12,7 +12,8 @@ export async function api<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (token) headers.set("Authorization", "Bearer " + token);
+  const requestToken = token;
+  if (requestToken) headers.set("Authorization", "Bearer " + requestToken);
   if (options.body && !(options.body instanceof FormData))
     headers.set("Content-Type", "application/json");
   let response: Response;
@@ -25,7 +26,11 @@ export async function api<T>(
   }
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    if (response.status === 401 && path !== "/auth/login") {
+    if (
+      response.status === 401 &&
+      !path.startsWith("/auth/") &&
+      requestToken === token
+    ) {
       setToken("");
       window.dispatchEvent(new Event("session-expired"));
     }

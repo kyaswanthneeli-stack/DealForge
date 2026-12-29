@@ -106,11 +106,32 @@ The browser smoke script can be run with Playwright and Chromium installed. Its 
 
 Use HTTPS at the reverse proxy, a strong deployment-only JWT secret, an external PostgreSQL backup policy, private model credentials and demo mode off. `DEMO_SEED=false` is the default; the application refuses to seed demo data unless explicitly enabled. Serve a single application instance for this MVP. Long-running workflows use FastAPI background tasks, not a durable distributed queue; an interrupted process can leave queued/running records requiring administrative recovery. A production system should use a durable worker, rate limiting, an identity provider with roles/MFA, expiring/revocable share links, and file malware scanning. OCR, email delivery, e-signature verification and cross-workspace membership are not included. Source documents are capped at 10 MB and the model input is bounded to 100,000 characters. Client acceptance is an application decision record, not a validated electronic signature. Model-generated material requires human review. Live provider verification is reported separately from the deterministic automated test suite.
 
-### Render public demo
+## Public onboarding and usage limits
+
+The sign-in page supports account creation and creates a private workspace in the same database transaction. Passwords are hashed with scrypt, requests are validated, and email addresses are normalized and unique. Email ownership verification and password reset are not included; add these via an identity provider before commercial production use.
+
+The **Demo login** button creates a new isolated sample workspace (no shared credentials or global demo seed) with seven deals, four proposals, and two sample DealRooms. Sessions and their shared links expire after eight hours. Demo data is fictional; do not enter confidential client information. Expired demo records are not automatically purged in this MVP.
+
+The following environment variables are optional and default to conservative limits:
+
+| Variable | Default |
+| --- | --- |
+| PUBLIC_REGISTRATION | true |
+| PUBLIC_DEMO | true |
+| DEMO_SESSION_MINUTES | 480 |
+| AI_WORKSPACE_DAILY_LIMIT | 5 |
+| AI_DEMO_DAILY_LIMIT | 1 |
+| AI_GLOBAL_DAILY_LIMIT | 20 |
+| AI_GLOBAL_MONTHLY_LIMIT | 100 |
+| AI_MAX_OUTPUT_TOKENS | 4096 |
+
+Every queued generation, section generation, and retry reserves a budget unit in the same transaction as its workflow record. Limits reset at UTC day/month boundaries. Database-backed, atomic counters remain enforceable across restarts and concurrent requests. Rejected attempts receive HTTP 429. Authentication and public workspace creation are also rate-limited; signup is not email-verified and peers behind shared proxies may share an IP allowance. Uploaded documents have capacity limits to protect the free database. The limits bound requests and output tokens, not provider billing; retain provider-side usage caps and monitoring. Set either public onboarding flag to false to close that entry point.
+
+## Render public demo
 
 The root `render.yaml` defines a Docker web service and PostgreSQL database for a public demo. In Render, create a Blueprint from `kyaswanthneeli-stack/DealForge` and provide `LLM_API_KEY` when prompted. Render generates `JWT_SECRET`; demo seeding stays disabled. The included free PostgreSQL plan expires after 30 days, so use a paid persistent database for a deployment that must retain data beyond the demo period. Free web services can spin down when idle and may respond slowly on the first request.
 
-The demonstration records are fictional and marked as demo data. Live analytics derive from the persisted records. Do not use real sensitive client information in the demo, and review your assessment's AI-use disclosure requirements.
+Temporary demo workspaces are available from the one-click Demo login; sample records are fictional and marked as demo data. Live analytics derive from the persisted records. Do not use real sensitive client information in the demo, and review your assessment's AI-use disclosure requirements.
 
 For optional browser regression coverage after building the frontend:
 

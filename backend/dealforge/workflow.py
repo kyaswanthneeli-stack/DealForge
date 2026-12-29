@@ -44,6 +44,7 @@ def request_model(evidence: str, section: str | None) -> dict:
                 "model": config.llm_model,
                 "messages": [{"role": "system", "content": instruction}, {"role": "user", "content": evidence}],
                 "response_format": {"type": "json_object"},
+                "max_tokens": config.ai_max_output_tokens,
             },
             timeout=90,
         )

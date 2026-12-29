@@ -7,7 +7,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFi
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from .auth import current_user, token_for, verify_password
+from .accounts import router as account_router, user_info
+from .auth import current_user, demo_expired
 from .config import settings
 from .database import db_session
 from .documents import MAX_UPLOAD, extract
@@ -28,11 +29,11 @@ from .schemas import (
     DealInput,
     Decision,
     GenerateInput,
-    Login,
     MessageInput,
     ProposalCreate,
     ProposalUpdate,
     WorkspaceUpdate,
+    UserInfo,
 )
 from .services import (
     add_version,
@@ -58,20 +59,11 @@ from .schemas import (
     MessageOutput,
 )
 from .workflow import run_workflow
+from .usage import consume, generation_usage, period_keys, reserve_generation
 
 router = APIRouter(prefix="/api")
 
-
-def user_info(db, user):
-    workspace = db.get(Workspace, user.workspace_id)
-    return {
-        "name": user.name,
-        "email": user.email,
-        "workspace": {"id": workspace.id, "name": workspace.name, "currency": workspace.currency},
-        "model_configured": bool(settings().llm_api_key),
-        "model": settings().llm_model,
-        "demo": settings().demo_seed,
-    }
+router.include_router(account_router)
 
 
 @router.get("/health")
@@ -82,23 +74,16 @@ def health(db: Session = Depends(db_session)):
 
 @router.get("/config")
 def config():
-    return {"demo": settings().demo_seed}
+    cfg = settings()
+    return {"demo": cfg.demo_seed, "registration": cfg.public_registration, "public_demo": cfg.public_demo}
 
 
-@router.post("/auth/login")
-def login(payload: Login, db: Session = Depends(db_session)):
-    user = db.scalar(select(User).where(User.email == payload.email.lower()))
-    if not user or not verify_password(payload.password, user.password_hash):
-        raise HTTPException(401, "Email or password is incorrect.")
-    return {"token": token_for(user), "user": user_info(db, user)}
-
-
-@router.get("/me")
+@router.get("/me", response_model=UserInfo)
 def me(user: User = Depends(current_user), db: Session = Depends(db_session)):
     return user_info(db, user)
 
 
-@router.patch("/workspace")
+@router.patch("/workspace", response_model=UserInfo)
 def change_workspace(payload: WorkspaceUpdate, user: User = Depends(current_user), db: Session = Depends(db_session)):
     db.get(Workspace, user.workspace_id).name = payload.name
     db.commit()
@@ -122,6 +107,10 @@ def deals(user: User = Depends(current_user), db: Session = Depends(db_session))
 
 @router.post("/deals", status_code=201, response_model=DealOutput)
 def create_deal(payload: DealInput, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    workspace = db.get(Workspace, user.workspace_id)
+    if workspace.demo_expires_at is not None:
+        _, day, _ = period_keys()
+        consume(db, f"demo-deals:{workspace.id}", day, 10, "This demo has reached its deal creation limit.")
     deal = Deal(workspace_id=user.workspace_id, **payload.model_dump())
     db.add(deal)
     db.flush()
@@ -165,6 +154,29 @@ async def upload(
     content = await file.read(MAX_UPLOAD + 1)
     if len(content) > MAX_UPLOAD:
         raise HTTPException(413, "Documents must be 10 MB or smaller.")
+    workspace = db.get(Workspace, user.workspace_id)
+    if workspace.demo_expires_at is not None and len(content) > 2 * 1024 * 1024:
+        raise HTTPException(413, "Demo uploads must be 2 MB or smaller.")
+    _, day, _ = period_keys()
+    consume(
+        db, "uploads:global", day, 25 * 1024 * 1024, "The daily upload capacity has been reached.", max(1, len(content))
+    )
+    consume(
+        db,
+        f"uploads:workspace:{workspace.id}",
+        "all",
+        10 * 1024 * 1024 if workspace.demo_expires_at else 40 * 1024 * 1024,
+        "This workspace has reached its document storage limit.",
+        max(1, len(content)),
+    )
+    consume(
+        db,
+        "uploads:global",
+        "all",
+        200 * 1024 * 1024,
+        "The application's document storage capacity has been reached.",
+        max(1, len(content)),
+    )
     name = Path(file.filename or "document").name[:255]
     parsed, mime = extract(name, content)
     doc = Document(deal_id=deal.id, name=name, text=parsed, content=content, content_type=mime)
@@ -347,6 +359,9 @@ def get_public_room(token, db, lock=False):
     room = db.scalar(query)
     if not room:
         raise HTTPException(404, "This DealRoom is not available. Ask your contact for a valid link.")
+    workspace = db.get(Workspace, db.get(Deal, db.get(Proposal, room.proposal_id).deal_id).workspace_id)
+    if demo_expired(workspace):
+        raise HTTPException(404, "This demo DealRoom has expired.")
     return room
 
 
@@ -467,6 +482,7 @@ def enqueue(db, deal, payload, tasks, retry_of=None):
     )
     if running:
         raise HTTPException(409, "A workflow is already active for this deal.")
+    reserve_generation(db, db.get(Workspace, deal.workspace_id))
     run = WorkflowRun(deal_id=deal.id, proposal_id=payload.proposal_id, section=payload.section, retry_of=retry_of)
     db.add(run)
     db.commit()
@@ -517,6 +533,7 @@ def overview(user: User = Depends(current_user), db: Session = Depends(db_sessio
     runs = db.scalars(select(WorkflowRun).join(Deal).where(Deal.workspace_id == user.workspace_id)).all()
     decided = sum(d.stage in ("Won", "Lost") for d in deals)
     return {
+        "generation": generation_usage(db, db.get(Workspace, user.workspace_id)),
         "pipeline": pipeline,
         "open_value_cents": sum(d.value_cents for d in open_deals),
         "won_value_cents": sum(d.value_cents for d in deals if d.stage == "Won"),

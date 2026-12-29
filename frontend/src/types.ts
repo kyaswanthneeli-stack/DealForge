@@ -15,6 +15,10 @@ export const sections = [
 ] as const;
 export type Stage = (typeof stages)[number];
 export type Section = (typeof sections)[number];
+export interface GenerationUsage {
+  daily_limit: number;
+  remaining: number;
+}
 export interface User {
   name: string;
   email: string;
@@ -22,6 +26,8 @@ export interface User {
   model_configured: boolean;
   model: string;
   demo: boolean;
+  demo_expires_at: string | null;
+  generation: GenerationUsage;
 }
 export interface Deal {
   id: number;
@@ -105,6 +111,7 @@ export interface Run {
   started_at: string;
 }
 export interface Overview {
+  generation: GenerationUsage;
   pipeline: { stage: Stage; count: number; value_cents: number }[];
   open_value_cents: number;
   won_value_cents: number;

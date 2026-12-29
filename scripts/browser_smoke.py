@@ -20,19 +20,15 @@ def main():
         env = {
             **os.environ,
             "JWT_SECRET": "isolated-browser-test-secret-not-for-production",
-            "DEMO_SEED": "true",
+            "DEMO_SEED": "false",
+            "PUBLIC_REGISTRATION": "true",
+            "PUBLIC_DEMO": "true",
             "DATABASE_URL": f"sqlite:///{temporary}/browser.db",
             "LLM_API_KEY": "",
         }
         backend = ROOT / "backend"
         subprocess.run(
             [sys.executable, "-m", "alembic", "upgrade", "head"],
-            cwd=backend,
-            env=env,
-            check=True,
-        )
-        subprocess.run(
-            [sys.executable, "-m", "dealforge.seed", "--demo"],
             cwd=backend,
             env=env,
             check=True,
@@ -64,9 +60,35 @@ def main():
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(BASE)
-                page.get_by_role("button", name="Use demo credentials").click()
+                checks = []
+                for width in [1440, 1280, 768, 390]:
+                    page.set_viewport_size({"width": width, "height": 900})
+                    page.get_by_role("heading", name="Sign in", exact=True).wait_for()
+                    checks.append({"screen": "Sign in", "width": width,
+                                   "overflow": page.evaluate("document.documentElement.scrollWidth > innerWidth")})
+                    page.get_by_role("button", name="Create account", exact=True).click()
+                    page.get_by_role("heading", name="Create account", exact=True).wait_for()
+                    checks.append({"screen": "Create account", "width": width,
+                                   "overflow": page.evaluate("document.documentElement.scrollWidth > innerWidth")})
+                    page.get_by_role("button", name="Sign in", exact=True).click()
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.get_by_role("button", name="Create account", exact=True).click()
+                page.get_by_label("Full name").fill("Workspace Reviewer")
+                page.get_by_label("Workspace name").fill("Browser Review")
+                page.get_by_label("Email address").fill("reviewer@example.test")
+                page.get_by_label("Password", exact=False).fill("test-only-review-password")
+                page.get_by_role("button", name="Create account", exact=True).click()
+                page.get_by_role("heading", name="Overview", exact=True).wait_for()
+                assert page.get_by_text("Browser Review", exact=True).count() > 0
+                page.get_by_role("button", name="Sign out", exact=True).click()
+                page.get_by_label("Email address").fill("reviewer@example.test")
+                page.get_by_label("Password", exact=True).fill("test-only-review-password")
                 page.get_by_role("button", name="Sign in", exact=True).click()
                 page.get_by_role("heading", name="Overview", exact=True).wait_for()
+                page.get_by_role("button", name="Sign out", exact=True).click()
+                page.get_by_role("button", name="Demo login", exact=True).click()
+                page.get_by_role("heading", name="Overview", exact=True).wait_for()
+                page.get_by_text("Demo data", exact=True).wait_for()
                 headers = {
                     "Authorization": "Bearer "
                     + page.evaluate("sessionStorage.getItem('df_token')")
@@ -89,7 +111,6 @@ def main():
                     "Settings": "#settings",
                     "Proposal Studio": f"#proposals/{proposal['id']}",
                 }
-                checks = []
                 for width in [1440, 1280, 768, 390]:
                     page.set_viewport_size({"width": width, "height": 900})
                     for name, path in paths.items():
@@ -147,6 +168,9 @@ def main():
                             "layouts": checks,
                             "browser_errors": errors,
                             "autosave": "passed",
+                            "registration": "passed",
+                            "sign_in": "passed",
+                            "demo_login": "passed",
                         },
                         indent=2,
                     )

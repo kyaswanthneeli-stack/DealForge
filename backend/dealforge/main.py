@@ -3,6 +3,7 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 
 from .api import router
@@ -20,6 +21,19 @@ async def lifespan(_app):
 
 app = FastAPI(title="DealForge API", version="1.0.0", lifespan=lifespan)
 app.include_router(router)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_request: Request, exc: RequestValidationError):
+    # Do not echo submitted passwords or other raw request inputs in validation errors.
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": [
+                {"loc": list(error["loc"]), "msg": error["msg"], "type": error["type"]} for error in exc.errors()
+            ]
+        },
+    )
 
 
 @app.middleware("http")

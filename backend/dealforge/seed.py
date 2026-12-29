@@ -28,86 +28,90 @@ def seed_demo():
                 password_hash=hash_password("DealForgeDemo!2026"),
             )
         )
-        data = [
-            ("Customer portal redesign", "Meridian Financial", "Sarah Chen", "Negotiation", 48500, 5),
-            ("Inventory operations platform", "Hartwell Logistics", "Omar Patel", "Proposal", 72000, 8),
-            ("Commerce analytics rollout", "Aster Commerce", "Leah Wilson", "Qualified", 36000, 12),
-            ("Partner onboarding system", "Oakridge Partners", "James Park", "Discovery", 28000, 16),
-            ("Support knowledge platform", "Kestrel Health", "Maya Brooks", "Won", 54000, -5),
-            ("Vendor compliance dashboard", "Cedar Manufacturing", "Daniel Reed", "Lost", 19000, -8),
-            ("Service desk modernization", "Bramble Energy", "Nina Shah", "Proposal", 32000, 3),
-        ]
-        for i, (title, client, contact, stage, amount, days) in enumerate(data):
-            brief = {
-                0: "Redesign the authenticated banking customer portal. Improve account navigation, accessibility and responsive self-service. Deliver research, design system, tested frontend, and handover.",
-                1: "Build a warehouse inventory dashboard with purchase order reconciliation, stock alerts and CSV exports. Integrate with the existing ERP using approved API access.",
-                4: "Create a searchable knowledge base with role-based access, editorial workflow and support article migration.",
-                6: "Consolidate support requests into a unified service desk with queue routing and operational reporting.",
-            }.get(i, f"Discovery and delivery planning for {title.lower()}. Confirm scope with {contact}.")
-            d = Deal(
-                workspace_id=workspace.id,
-                title=title,
-                client=client,
-                contact=contact,
-                stage=stage,
-                value_cents=amount * 100,
-                requirements=brief,
-                due=(date.today() + timedelta(days=days)).isoformat(),
-            )
-            db.add(d)
-            db.flush()
-            if i in (0, 1, 4, 6):
-                status = {0: "Published", 1: "Draft", 4: "Accepted", 6: "Approved"}[i]
-                sections = {
-                    "Executive summary": f"Northline Studio proposes a focused delivery engagement with {client} to implement the {title.lower()}. The work will establish a validated implementation plan, deliver the agreed solution and support operational handover.",
-                    "Scope of work": brief,
-                    "Deliverables": "• Validated requirements and delivery plan\n• Working implementation and acceptance tests\n• Operational documentation and handover workshop",
-                    "Approach": "We will begin with a requirements workshop, validate the design with stakeholders, implement in short review cycles and complete acceptance testing before release.",
-                    "Terms": "Payment is due against agreed milestones. Changes to the reviewed scope require written approval. Client access and stakeholder availability are delivery dependencies.",
-                }
-                p = Proposal(
-                    deal_id=d.id,
-                    title=title,
-                    status=status,
-                    sections=sections,
-                    pricing=[
-                        {"name": "Discovery and design", "quantity": 1, "unit_cents": amount * 20},
-                        {"name": "Implementation and testing", "quantity": 1, "unit_cents": amount * 65},
-                        {"name": "Handover and documentation", "quantity": 1, "unit_cents": amount * 15},
-                    ],
-                    milestones=[
-                        {
-                            "name": "Discovery and approval",
-                            "duration": "Weeks 1–2",
-                            "description": "Confirm requirements and success criteria.",
-                        },
-                        {
-                            "name": "Implementation",
-                            "duration": "Weeks 3–6",
-                            "description": "Build, review and test the agreed scope.",
-                        },
-                        {
-                            "name": "Acceptance and handover",
-                            "duration": "Week 7",
-                            "description": "Complete acceptance tests and documentation.",
-                        },
-                    ],
-                    risks=["Confirm client system access before implementation."],
-                )
-                db.add(p)
-                db.flush()
-                add_version(db, p)
-                if status in ("Published", "Accepted"):
-                    db.add(
-                        Room(
-                            proposal_id=p.id,
-                            token=secrets.token_urlsafe(32),
-                            status=status,
-                            snapshot=snapshot(p, d, workspace, []),
-                        )
-                    )
-                record(db, d, "demo", f"Demo proposal · {status.lower()}")
+        populate_demo(db, workspace)
         db.commit()
+
+
+def populate_demo(db, workspace):
+    data = [
+        ("Customer portal redesign", "Meridian Financial", "Sarah Chen", "Negotiation", 48500, 5),
+        ("Inventory operations platform", "Hartwell Logistics", "Omar Patel", "Proposal", 72000, 8),
+        ("Commerce analytics rollout", "Aster Commerce", "Leah Wilson", "Qualified", 36000, 12),
+        ("Partner onboarding system", "Oakridge Partners", "James Park", "Discovery", 28000, 16),
+        ("Support knowledge platform", "Kestrel Health", "Maya Brooks", "Won", 54000, -5),
+        ("Vendor compliance dashboard", "Cedar Manufacturing", "Daniel Reed", "Lost", 19000, -8),
+        ("Service desk modernization", "Bramble Energy", "Nina Shah", "Proposal", 32000, 3),
+    ]
+    for i, (title, client, contact, stage, amount, days) in enumerate(data):
+        brief = {
+            0: "Redesign the authenticated banking customer portal. Improve account navigation, accessibility and responsive self-service. Deliver research, design system, tested frontend, and handover.",
+            1: "Build a warehouse inventory dashboard with purchase order reconciliation, stock alerts and CSV exports. Integrate with the existing ERP using approved API access.",
+            4: "Create a searchable knowledge base with role-based access, editorial workflow and support article migration.",
+            6: "Consolidate support requests into a unified service desk with queue routing and operational reporting.",
+        }.get(i, f"Discovery and delivery planning for {title.lower()}. Confirm scope with {contact}.")
+        d = Deal(
+            workspace_id=workspace.id,
+            title=title,
+            client=client,
+            contact=contact,
+            stage=stage,
+            value_cents=amount * 100,
+            requirements=brief,
+            due=(date.today() + timedelta(days=days)).isoformat(),
+        )
+        db.add(d)
+        db.flush()
+        if i in (0, 1, 4, 6):
+            status = {0: "Published", 1: "Draft", 4: "Accepted", 6: "Approved"}[i]
+            sections = {
+                "Executive summary": f"Northline Studio proposes a focused delivery engagement with {client} to implement the {title.lower()}. The work will establish a validated implementation plan, deliver the agreed solution and support operational handover.",
+                "Scope of work": brief,
+                "Deliverables": "• Validated requirements and delivery plan\n• Working implementation and acceptance tests\n• Operational documentation and handover workshop",
+                "Approach": "We will begin with a requirements workshop, validate the design with stakeholders, implement in short review cycles and complete acceptance testing before release.",
+                "Terms": "Payment is due against agreed milestones. Changes to the reviewed scope require written approval. Client access and stakeholder availability are delivery dependencies.",
+            }
+            p = Proposal(
+                deal_id=d.id,
+                title=title,
+                status=status,
+                sections=sections,
+                pricing=[
+                    {"name": "Discovery and design", "quantity": 1, "unit_cents": amount * 20},
+                    {"name": "Implementation and testing", "quantity": 1, "unit_cents": amount * 65},
+                    {"name": "Handover and documentation", "quantity": 1, "unit_cents": amount * 15},
+                ],
+                milestones=[
+                    {
+                        "name": "Discovery and approval",
+                        "duration": "Weeks 1–2",
+                        "description": "Confirm requirements and success criteria.",
+                    },
+                    {
+                        "name": "Implementation",
+                        "duration": "Weeks 3–6",
+                        "description": "Build, review and test the agreed scope.",
+                    },
+                    {
+                        "name": "Acceptance and handover",
+                        "duration": "Week 7",
+                        "description": "Complete acceptance tests and documentation.",
+                    },
+                ],
+                risks=["Confirm client system access before implementation."],
+            )
+            db.add(p)
+            db.flush()
+            add_version(db, p)
+            if status in ("Published", "Accepted"):
+                db.add(
+                    Room(
+                        proposal_id=p.id,
+                        token=secrets.token_urlsafe(32),
+                        status=status,
+                        snapshot=snapshot(p, d, workspace, []),
+                    )
+                )
+            record(db, d, "demo", f"Demo proposal · {status.lower()}")
 
 
 def main():

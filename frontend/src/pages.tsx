@@ -901,6 +901,15 @@ export function Agents({
         }
       />
       <ErrorBox message={error} />
+      <div className="notice quota-notice">
+        <span>
+          <strong>
+            {user.generation.remaining} of {user.generation.daily_limit} AI
+            generations remaining today.
+          </strong>{" "}
+          Resets at midnight UTC. Retries count toward the limit.
+        </span>
+      </div>
       {!user.model_configured && (
         <div className="notice">
           <AlertCircle size={18} />
@@ -1186,7 +1195,12 @@ export function SettingsPage({
             </label>
             <label>
               Email
-              <input readOnly value={user.email} />
+              <input
+                readOnly
+                value={
+                  user.demo_expires_at ? "Temporary demo session" : user.email
+                }
+              />
             </label>
           </div>
         </Panel>
@@ -1202,6 +1216,10 @@ export function SettingsPage({
                 value={user.model_configured ? "Configured" : "Not configured"}
               />
             </div>
+            <p className="muted small">
+              Daily AI allowance: {user.generation.remaining} of{" "}
+              {user.generation.daily_limit} remaining (UTC).
+            </p>
             <p className="muted small">
               Configure LLM_API_KEY, LLM_MODEL and LLM_BASE_URL on the server.
               Model credentials are never sent to the browser.

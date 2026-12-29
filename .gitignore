@@ -12,3 +12,6 @@ dist/
 playwright-report/
 test-results/
 .DS_Store
+
+# Local source env file supplied with the submission
+.env.

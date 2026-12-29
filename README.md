@@ -4,14 +4,14 @@ A proposal and deal-room workspace for sales and delivery teams. Internal users 
 
 ## Run with PostgreSQL (Docker Compose)
 
-Requires Docker Compose, a local terminal and an optional OpenAI-compatible model API key.
+Requires Docker Compose and a Gemini API key for live proposal generation. The OpenAI-compatible endpoint is preconfigured in `.env.example`.
 
 ```sh
 cp .env.example .env
 python -c 'import secrets; print(secrets.token_hex(32))'
 # Set JWT_SECRET in .env to the generated value.
+# Set LLM_API_KEY in .env to your Gemini API key; keep .env private.
 # For an isolated demo only, set DEMO_SEED=true.
-# For generation, set LLM_API_KEY, LLM_BASE_URL and LLM_MODEL.
 docker compose up --build
 ```
 
@@ -100,9 +100,11 @@ Interactive schemas: http://localhost:8000/docs.
 (cd frontend && npm run lint && npm run typecheck && npm run build)
 ```
 
+The browser smoke script can be run with Playwright and Chromium installed. Its report is kept in `verification/browser-report.json`. Live model checks must use a configured Gemini key and incur provider usage; do not substitute mocked responses when recording live-provider results.
+
 ## Deployment and limitations
 
-Use HTTPS at the reverse proxy, a strong deployment-only JWT secret, an external PostgreSQL backup policy, private model credentials and demo mode off. Serve a single application instance for this MVP. Long-running workflows use FastAPI background tasks, not a durable distributed queue; an interrupted process can leave queued/running records requiring administrative recovery. A production system should use a durable worker, rate limiting, an identity provider with roles/MFA, expiring/revocable share links, and file malware scanning. OCR, email delivery, e-signature verification and cross-workspace membership are not included. Source documents are capped at 10 MB and the model input is bounded to 100,000 characters. Client acceptance is an application decision record, not a validated electronic signature. Model-generated material requires human review; no live provider can run without a configured API key. The automated success test uses an explicitly mocked model, not a fabricated production result.
+Use HTTPS at the reverse proxy, a strong deployment-only JWT secret, an external PostgreSQL backup policy, private model credentials and demo mode off. `DEMO_SEED=false` is the default; the application refuses to seed demo data unless explicitly enabled. Serve a single application instance for this MVP. Long-running workflows use FastAPI background tasks, not a durable distributed queue; an interrupted process can leave queued/running records requiring administrative recovery. A production system should use a durable worker, rate limiting, an identity provider with roles/MFA, expiring/revocable share links, and file malware scanning. OCR, email delivery, e-signature verification and cross-workspace membership are not included. Source documents are capped at 10 MB and the model input is bounded to 100,000 characters. Client acceptance is an application decision record, not a validated electronic signature. Model-generated material requires human review. Live provider verification is reported separately from the deterministic automated test suite.
 
 The demonstration records are fictional and marked as demo data. Live analytics derive from the persisted records. Do not use real sensitive client information in the demo, and review your assessment's AI-use disclosure requirements.
 

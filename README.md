@@ -106,6 +106,10 @@ The browser smoke script can be run with Playwright and Chromium installed. Its 
 
 Use HTTPS at the reverse proxy, a strong deployment-only JWT secret, an external PostgreSQL backup policy, private model credentials and demo mode off. `DEMO_SEED=false` is the default; the application refuses to seed demo data unless explicitly enabled. Serve a single application instance for this MVP. Long-running workflows use FastAPI background tasks, not a durable distributed queue; an interrupted process can leave queued/running records requiring administrative recovery. A production system should use a durable worker, rate limiting, an identity provider with roles/MFA, expiring/revocable share links, and file malware scanning. OCR, email delivery, e-signature verification and cross-workspace membership are not included. Source documents are capped at 10 MB and the model input is bounded to 100,000 characters. Client acceptance is an application decision record, not a validated electronic signature. Model-generated material requires human review. Live provider verification is reported separately from the deterministic automated test suite.
 
+### Render public demo
+
+The root `render.yaml` defines a Docker web service and PostgreSQL database for a public demo. In Render, create a Blueprint from `kyaswanthneeli-stack/DealForge` and provide `LLM_API_KEY` when prompted. Render generates `JWT_SECRET`; demo seeding stays disabled. The included free PostgreSQL plan expires after 30 days, so use a paid persistent database for a deployment that must retain data beyond the demo period. Free web services can spin down when idle and may respond slowly on the first request.
+
 The demonstration records are fictional and marked as demo data. Live analytics derive from the persisted records. Do not use real sensitive client information in the demo, and review your assessment's AI-use disclosure requirements.
 
 For optional browser regression coverage after building the frontend:

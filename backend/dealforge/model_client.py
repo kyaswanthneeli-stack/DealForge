@@ -10,9 +10,10 @@ from .schemas import SECTION_KEYS
 
 
 class ModelRequestError(RuntimeError):
-    def __init__(self, message: str, *, retryable: bool = True):
+    def __init__(self, message: str, *, retryable: bool = True, retry_after: float | None = None):
         super().__init__(message)
         self.retryable = retryable
+        self.retry_after = retry_after
 
 
 def request_payload(evidence: str, section: str | None) -> dict:
@@ -119,9 +120,26 @@ async def _request(evidence: str, section: str | None, timeout: float) -> dict:
                 return expand_response(json.loads(raw), section)
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
+        # 429 (provider rate limit) and 5xx are transient: retry automatically.
+        # Keep the user-facing message human; never surface raw status codes.
+        retry_after = None
+        header = exc.response.headers.get("retry-after")
+        if header:
+            try:
+                retry_after = min(max(float(header), 0.0), 10.0)
+            except ValueError:
+                retry_after = None
+        message = (
+            "The proposal service is busy right now."
+            if status == 429
+            else "The proposal service is temporarily unavailable."
+            if status >= 500 or status == 408
+            else "Proposal generation could not be completed. Contact the workspace administrator."
+        )
         raise ModelRequestError(
-            f"Proposal service returned HTTP {status}.",
-            retryable=status in (408, 500, 502, 503, 504),
+            message,
+            retryable=status in (408, 429, 500, 502, 503, 504),
+            retry_after=retry_after,
         ) from None
     except (TimeoutError, httpx.TimeoutException):
         raise ModelRequestError("Proposal service did not respond within the attempt deadline.") from None

@@ -18,6 +18,12 @@ log = logging.getLogger(__name__)
 WORKFLOW_BUDGET_SECONDS = 27.0
 MAX_ATTEMPTS = 3
 ATTEMPT_BUDGET_SECONDS = 13.0
+_sleep = time.sleep
+
+
+def _backoff_seconds(attempt: int, retry_after: float | None) -> float:
+    """Exponential backoff (1s, 2s), honouring a provider Retry-After hint."""
+    return max(1.0 * 2 ** (attempt - 1), min(retry_after or 0.0, 5.0))
 
 
 class State(TypedDict, total=False):
@@ -116,7 +122,13 @@ def run_workflow(run_id: int):
                         "risks": [r[:1000] for r in risks[:20]],
                     }, f"Received valid structured content on attempt {attempt}."
                 except ModelRequestError as exc:
-                    may_retry = exc.retryable and attempt < MAX_ATTEMPTS and deadline - time.monotonic() > 0.6
+                    backoff = _backoff_seconds(attempt, exc.retry_after)
+                    # Retry only if the backoff still leaves a meaningful attempt budget.
+                    may_retry = (
+                        exc.retryable
+                        and attempt < MAX_ATTEMPTS
+                        and deadline - time.monotonic() > backoff + 2.0
+                    )
                     run.events = [
                         *run.events,
                         {
@@ -129,7 +141,7 @@ def run_workflow(run_id: int):
                     db.commit()
                     if not may_retry:
                         raise RuntimeError(f"{exc} No generation allowance was used.") from None
-                    time.sleep(min(0.15 * attempt, max(0.0, deadline - time.monotonic() - 0.6)))
+                    _sleep(backoff)
             raise RuntimeError("Proposal generation timed out. No generation allowance was used.")
 
         def validate(state):

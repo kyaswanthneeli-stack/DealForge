@@ -48,11 +48,12 @@ def test_transient_and_invalid_response_retry_on_same_click(client, monkeypatch)
         def provider(*args, timeout):
             calls.append(timeout)
             if len(calls) == 1:
-                raise ModelRequestError("Proposal service returned HTTP 503.")
+                raise ModelRequestError("The proposal service is temporarily unavailable.")
             if len(calls) == 2:
                 return {"sections": {"Terms": "Incomplete"}}
             return content()
 
+        monkeypatch.setattr(workflow, "_sleep", lambda seconds: None)
         monkeypatch.setattr(workflow, "request_model", provider)
         start = time.monotonic()
         assert user["generation"]["remaining"] == 10
@@ -75,8 +76,9 @@ def test_exhausted_attempts_refund_workspace_and_global_budget(client, monkeypat
 
     def unavailable(*args, **kwargs):
         calls.append(True)
-        raise ModelRequestError("Proposal service returned HTTP 503.")
+        raise ModelRequestError("The proposal service is temporarily unavailable.")
 
+    monkeypatch.setattr(workflow, "_sleep", lambda seconds: None)
     monkeypatch.setattr(workflow, "request_model", unavailable)
     r = client.post(f"/api/deals/{deal['id']}/generate", headers=h, json={})
     assert r.status_code == 202
@@ -106,7 +108,7 @@ def test_permanent_error_is_not_retried_and_refunds(client, monkeypatch):
 
     def permanent(*args, **kwargs):
         calls.append(True)
-        raise ModelRequestError("Proposal service returned HTTP 401.", retryable=False)
+        raise ModelRequestError("Proposal generation could not be completed.", retryable=False)
 
     monkeypatch.setattr(workflow, "request_model", permanent)
     assert client.post(f"/api/deals/{deal['id']}/generate", headers=h, json={}).status_code == 202
@@ -167,7 +169,7 @@ def test_compact_gemini_payload_and_http_503(monkeypatch):
     monkeypatch.setattr(
         model_client.httpx, "AsyncClient", lambda **kw: original_client(transport=httpx.MockTransport(response), **kw)
     )
-    with pytest.raises(ModelRequestError, match="503") as error:
+    with pytest.raises(ModelRequestError, match="temporarily unavailable") as error:
         model_client.request_model("requirements", None, timeout=1)
     assert error.value.retryable
 
@@ -214,8 +216,28 @@ def test_timeout_leaves_meaningful_retry_budget(client, monkeypatch):
         assert timeout >= 12.0
         return content()
 
+    monkeypatch.setattr(workflow, "_sleep", lambda seconds: None)
     monkeypatch.setattr(workflow, "request_model", provider)
     assert client.post(f"/api/deals/{deal['id']}/generate", headers=h, json={}).status_code == 202
     run = client.get("/api/workflows", headers=h).json()[0]
     assert run["status"] == "Completed" and len(calls) == 2
     assert client.get("/api/me", headers=h).json()["generation"]["remaining"] == 9
+
+
+def test_http_429_is_retryable_with_human_message(monkeypatch):
+    monkeypatch.setattr(settings(), "llm_api_key", "test-only-unused-key")
+    original_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        model_client.httpx,
+        "AsyncClient",
+        lambda **kw: original_client(
+            transport=httpx.MockTransport(lambda request: httpx.Response(429, headers={"retry-after": "2"})), **kw
+        ),
+    )
+    with pytest.raises(ModelRequestError, match="busy right now") as error:
+        model_client.request_model("requirements", None, timeout=1)
+    assert error.value.retryable and error.value.retry_after == 2.0
+    assert "429" not in str(error.value)
+    assert workflow._backoff_seconds(1, None) == 1.0
+    assert workflow._backoff_seconds(2, None) == 2.0
+    assert workflow._backoff_seconds(1, 2.0) == 2.0

@@ -17,7 +17,7 @@ from .usage import release_generation
 log = logging.getLogger(__name__)
 WORKFLOW_BUDGET_SECONDS = 27.0
 MAX_ATTEMPTS = 3
-ATTEMPT_BUDGET_SECONDS = 24.0
+ATTEMPT_BUDGET_SECONDS = 13.0
 
 
 class State(TypedDict, total=False):

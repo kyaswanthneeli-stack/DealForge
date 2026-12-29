@@ -60,7 +60,7 @@ def test_transient_and_invalid_response_retry_on_same_click(client, monkeypatch)
         runs = client.get("/api/workflows", headers=h).json()
         assert len(runs) == 1 and runs[0]["status"] == "Completed", runs
         assert time.monotonic() - start < 30
-        assert len(calls) == 3 and all(0 < t <= 24.0 for t in calls)
+        assert len(calls) == 3 and all(0 < t <= 13.0 for t in calls)
         assert sum(e["name"].startswith("Provider attempt") for e in runs[0]["events"]) == 2
         p = next(p for p in client.get("/api/proposals", headers=h).json() if p["id"] == runs[0]["proposal_id"])
         assert p["total_cents"] == deal["value_cents"]
@@ -190,3 +190,32 @@ def test_compact_response_is_expanded_and_validated():
     with pytest.raises(ValueError):
         model_client.expand_response({**raw, "p": [["", -1]]}, None)
     assert model_client.expand_response({"s": ["Updated terms."]}, "Terms")["sections"] == {"Terms": "Updated terms."}
+
+
+def test_timeout_leaves_meaningful_retry_budget(client, monkeypatch):
+    _, h, deal = demo(client)
+    calls = []
+
+    # Advance the workflow's deadline clock without waiting for a real network timeout.
+    real_monotonic = time.monotonic
+    offset = 0.0
+
+    def clock():
+        return real_monotonic() + offset
+
+    monkeypatch.setattr(workflow.time, "monotonic", clock)
+
+    def provider(*args, timeout):
+        nonlocal offset
+        calls.append(timeout)
+        if len(calls) == 1:
+            offset += timeout
+            raise ModelRequestError("Proposal service did not respond within the attempt deadline.")
+        assert timeout >= 12.0
+        return content()
+
+    monkeypatch.setattr(workflow, "request_model", provider)
+    assert client.post(f"/api/deals/{deal['id']}/generate", headers=h, json={}).status_code == 202
+    run = client.get("/api/workflows", headers=h).json()[0]
+    assert run["status"] == "Completed" and len(calls) == 2
+    assert client.get("/api/me", headers=h).json()["generation"]["remaining"] == 9

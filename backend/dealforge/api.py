@@ -284,6 +284,8 @@ def approve(proposal_id: int, user: User = Depends(current_user), db: Session = 
     editable(p)
     if any(not s.strip() for s in p.sections.values()) or not p.pricing or not p.milestones:
         raise HTTPException(422, "Complete all sections, itemized pricing and milestones before approval.")
+    if total(p.pricing) <= 0 or any(item["unit_cents"] <= 0 for item in p.pricing):
+        raise HTTPException(422, "Enter positive prices for every line item before approval.")
     p.status = "Approved"
     record(db, db.get(Deal, p.deal_id), "proposal", "Proposal approved")
     db.commit()
@@ -317,6 +319,8 @@ def publish(proposal_id: int, user: User = Depends(current_user), db: Session = 
     p = owned_proposal(db, user.workspace_id, proposal_id, lock=True)
     if p.status != "Approved":
         raise HTTPException(409, "Approve the proposal first.")
+    if total(p.pricing) <= 0 or any(item["unit_cents"] <= 0 for item in p.pricing):
+        raise HTTPException(422, "Return the proposal to draft and correct the pricing before publishing.")
     deal = db.get(Deal, p.deal_id)
     docs = db.scalars(select(Document).where(Document.deal_id == deal.id)).all()
     room = db.scalar(select(Room).where(Room.proposal_id == p.id))
@@ -475,6 +479,8 @@ def enqueue(db, deal, payload, tasks, retry_of=None):
         if proposal.deal_id != deal.id:
             raise HTTPException(422, "Proposal does not belong to this deal.")
         editable(proposal)
+    if not payload.section and deal.value_cents <= 0:
+        raise HTTPException(422, "Enter and save a positive deal value before generating a proposal.")
     if payload.section and not payload.proposal_id:
         raise HTTPException(422, "Select an existing proposal for section generation.")
     running = db.scalar(

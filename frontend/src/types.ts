@@ -23,8 +23,7 @@ export interface User {
   name: string;
   email: string;
   workspace: { id: number; name: string; currency: string };
-  model_configured: boolean;
-  model: string;
+  generation_available: boolean;
   demo: boolean;
   demo_expires_at: string | null;
   generation: GenerationUsage;

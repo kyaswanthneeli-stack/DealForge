@@ -301,6 +301,13 @@ export function Editor({
             <h2>{tab}</h2>
             {tab === "Pricing" ? (
               <>
+                <div className="investment-preview studio-investment">
+                  <span>Deal value</span>
+                  <strong>{money(deal.value_cents)}</strong>
+                  <small>
+                    Review line items against the agreed commercial scope.
+                  </small>
+                </div>
                 <div className="pricing-editor">
                   {draft.pricing.map((p, i) => (
                     <div className="price-edit" key={i}>

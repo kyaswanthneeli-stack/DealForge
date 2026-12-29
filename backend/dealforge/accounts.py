@@ -24,8 +24,7 @@ def user_info(db: Session, user: User) -> dict:
         "name": user.name,
         "email": user.email,
         "workspace": {"id": workspace.id, "name": workspace.name, "currency": workspace.currency},
-        "model_configured": bool(settings().llm_api_key),
-        "model": settings().llm_model,
+        "generation_available": bool(settings().llm_api_key),
         "demo": settings().demo_seed or workspace.demo_expires_at is not None,
         "demo_expires_at": workspace.demo_expires_at.isoformat() if workspace.demo_expires_at else None,
         "generation": generation_usage(db, workspace),
@@ -78,7 +77,7 @@ def demo(request: Request, db: Session = Depends(db_session)):
         raise HTTPException(403, "The public demo is currently unavailable.")
     auth_budget(db, request, "demo")
     workspace = Workspace(
-        name="Northline Studio · Demo",
+        name="Northline Studio",
         demo_expires_at=now() + timedelta(minutes=settings().demo_session_minutes),
     )
     db.add(workspace)

@@ -67,6 +67,8 @@ def test_demo_session_has_isolated_real_sample_records(client, auth):
     assert a.status_code == b.status_code == 201
     ua, ub = a.json()["user"], b.json()["user"]
     assert ua["demo"] and ua["demo_expires_at"]
+    assert ua["generation"] == {"daily_limit": 10, "remaining": 10}
+    assert "model" not in ua and "model_configured" not in ua
     assert ua["workspace"]["id"] != ub["workspace"]["id"]
     da = client.get("/api/deals", headers=headers(a)).json()
     db = client.get("/api/deals", headers=headers(b)).json()
@@ -108,7 +110,12 @@ def test_ai_limits_apply_to_generation_and_retries(client, auth, monkeypatch):
         r = client.post(
             "/api/deals",
             headers=h,
-            json={"title": "Test deal", "client": "Test client", "requirements": "Prepare documented scope."},
+            json={
+                "title": "Test deal",
+                "client": "Test client",
+                "requirements": "Prepare documented scope.",
+                "value_cents": 100000,
+            },
         )
         assert r.status_code == 201
         return r.json()["id"]
@@ -131,7 +138,9 @@ def test_failed_retry_consumes_quota(client, auth, monkeypatch):
     monkeypatch.setattr(settings(), "ai_workspace_daily_limit", 2)
     a = auth()
     d = client.post(
-        "/api/deals", headers=a, json={"title": "Test deal", "client": "Test client", "requirements": "Scope."}
+        "/api/deals",
+        headers=a,
+        json={"title": "Test deal", "client": "Test client", "requirements": "Scope.", "value_cents": 100000},
     ).json()
     path = f"/api/deals/{d['id']}/generate"
     r = client.post(path, headers=a, json={})

@@ -62,4 +62,4 @@ if (dist / "assets").is_dir():
 def frontend(path: str):
     if path.startswith("api/") or not (dist / "index.html").is_file():
         return JSONResponse({"detail": "Not found"}, 404)
-    return FileResponse(dist / "index.html")
+    return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})

@@ -96,6 +96,8 @@ def test_generation_with_test_provider(client, auth, monkeypatch):
     assert len(run["events"]) == 4
     p = client.get("/api/proposals", headers=a).json()[0]
     assert p["risks"] == ["Confirm scope"]
+    assert p["total_cents"] == 500000
+    assert len(p["pricing"]) == 3
     monkeypatch.setattr(
         workflow,
         "request_model",

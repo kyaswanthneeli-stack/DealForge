@@ -120,7 +120,7 @@ The following environment variables are optional and default to conservative lim
 | PUBLIC_DEMO | true |
 | DEMO_SESSION_MINUTES | 480 |
 | AI_WORKSPACE_DAILY_LIMIT | 5 |
-| AI_DEMO_DAILY_LIMIT | 1 |
+| AI_DEMO_DAILY_LIMIT | 10 |
 | AI_GLOBAL_DAILY_LIMIT | 20 |
 | AI_GLOBAL_MONTHLY_LIMIT | 100 |
 | AI_MAX_OUTPUT_TOKENS | 4096 |
@@ -144,3 +144,9 @@ python scripts/browser_smoke.py
 The script starts an isolated SQLite demo, renders the internal screens and client document at 1440, 1280, 768 and 390 pixels, checks for document-level overflow, verifies that autosaved edits survive a reload, and reports browser exceptions.
 
 See [verification/README.md](verification/README.md) and [verification/browser-report.json](verification/browser-report.json) for executed checks and limitations. The source archive also includes a built frontend for quick local inspection and a Git bundle with the actual commit history.
+
+### Commercial proposal generation
+
+Full generation requires a positive saved deal value. The model drafts client-facing content and scope-specific work packages using that value; integer-cent allocation reconciles the price list to the deal value exactly. If the model returns absent or unusable pricing, standard delivery phases receive the allocation. Missing terms receive neutral commercial language; identified drafting commentary is removed. Approving or publishing a zero-value quote is blocked. Section regeneration preserves existing pricing. Manual editing remains subject to approval.
+
+The demo refresh migration expires previous temporary sessions and their share links without deleting records or changing registered workspaces. A new demo login starts with clean sample records and a ten-generation daily workspace limit, subject to the global daily/monthly limits.

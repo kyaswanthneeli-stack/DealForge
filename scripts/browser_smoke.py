@@ -89,6 +89,10 @@ def main():
                 page.get_by_role("button", name="Demo login", exact=True).click()
                 page.get_by_role("heading", name="Overview", exact=True).wait_for()
                 page.get_by_text("Demo data", exact=True).wait_for()
+                page.get_by_role("button", name="Settings", exact=True).click()
+                page.get_by_text("of 10 generations", exact=True).wait_for()
+                assert page.get_by_text("Model connection", exact=True).count() == 0
+                assert page.get_by_text("Configure LLM_API_KEY", exact=False).count() == 0
                 headers = {
                     "Authorization": "Bearer "
                     + page.evaluate("sessionStorage.getItem('df_token')")

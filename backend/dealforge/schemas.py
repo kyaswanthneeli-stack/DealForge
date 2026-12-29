@@ -60,8 +60,7 @@ class UserInfo(BaseModel):
     name: str
     email: str
     workspace: WorkspaceInfo
-    model_configured: bool
-    model: str
+    generation_available: bool
     demo: bool
     demo_expires_at: str | None
     generation: GenerationUsage
@@ -94,7 +93,7 @@ class DealInput(BaseModel):
 class PriceItem(BaseModel):
     name: str = Field(min_length=1, max_length=180)
     quantity: int = Field(ge=1, le=10000)
-    unit_cents: int = Field(ge=0, le=100_000_000)
+    unit_cents: int = Field(ge=0, le=1_000_000_000)
 
 
 class Milestone(BaseModel):

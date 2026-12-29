@@ -184,18 +184,27 @@ function App() {
           </span>
           <ChevronDown size={15} />
         </button>
-        <div className="nav-label">WORKSPACE</div>
         <nav aria-label="Main navigation">
-          {navigation.map(([key, label, Icon]) => (
-            <button
-              key={key}
-              className={"nav-item " + (page === key ? "active" : "")}
-              aria-current={page === key ? "page" : undefined}
-              onClick={() => go(key)}
-            >
-              <Icon size={20} />
-              <span>{label}</span>
-            </button>
+          {navigation.map(([key, label, Icon], index) => (
+            <React.Fragment key={key}>
+              {(index === 0 || index === 4 || index === 6) && (
+                <div className="nav-label">
+                  {index === 0
+                    ? "WORKSPACE"
+                    : index === 4
+                      ? "OPERATIONS"
+                      : "ADMINISTRATION"}
+                </div>
+              )}
+              <button
+                className={"nav-item " + (page === key ? "active" : "")}
+                aria-current={page === key ? "page" : undefined}
+                onClick={() => go(key)}
+              >
+                <Icon size={20} />
+                <span>{label}</span>
+              </button>
+            </React.Fragment>
           ))}
         </nav>
         <div className="sidebar-bottom">

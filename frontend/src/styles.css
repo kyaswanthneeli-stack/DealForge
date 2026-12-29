@@ -2377,3 +2377,287 @@ td.right {
 .login-form .demo-login .btn {
   width: 100%;
 }
+
+/* The workspace uses the DealRoom's paper palette and editorial hierarchy,
+   with compact data tables and restrained controls for everyday operations. */
+:root {
+  --bg: #f6f5f1;
+  --surface: #fffefa;
+  --nav: #17262d;
+  --text: #223039;
+  --muted: #697b83;
+  --border: #dce1df;
+  --primary: #245b78;
+}
+:root,
+body,
+.app-main {
+  background: var(--bg);
+  color: var(--text);
+}
+.sidebar {
+  background: var(--nav);
+  padding-top: 27px;
+}
+.sidebar .brand {
+  letter-spacing: -1.15px;
+}
+.sidebar nav {
+  gap: 2px;
+}
+.sidebar nav .nav-label {
+  margin: 17px 0 5px;
+  padding-left: 11px;
+  font-size: 10px;
+  letter-spacing: 0.9px;
+  color: #a0b0b6;
+}
+.sidebar nav .nav-label:first-child {
+  margin-top: 0;
+}
+.workspace-selector {
+  margin-bottom: 24px;
+  background: #22343d;
+  border-color: #46555c;
+}
+.nav-item {
+  min-height: 40px;
+  padding-block: 10px;
+}
+.nav-item.active {
+  background: #314750;
+  color: #fff;
+}
+.nav-item.active:before {
+  background: #b3c9bf;
+}
+.topbar {
+  background: #fffefa;
+}
+.main-content {
+  max-width: 1540px;
+  gap: 22px;
+}
+.pagehead {
+  padding: 0 0 15px;
+  border-bottom: 1px solid var(--border);
+}
+.pagehead h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+  font-size: 33px;
+  line-height: 1.2;
+}
+.pagehead p {
+  margin-top: 5px;
+  color: var(--muted);
+}
+.panel {
+  background: #fffefa;
+  border-color: var(--border);
+  border-radius: 5px;
+}
+.panel-head {
+  background: transparent;
+  padding-block: 16px;
+  border-bottom-color: var(--border);
+}
+.panel-head h2 {
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.15px;
+}
+.dashboard-meta {
+  font-size: 12px;
+  margin-top: -4px;
+  margin-bottom: -12px;
+}
+.dashboard-meta > span:first-child {
+  font-weight: 600;
+  color: #536874;
+}
+.commercial-metrics {
+  grid-template-columns: minmax(0, 1.38fr) repeat(3, minmax(0, 1fr));
+  border-color: var(--border);
+  background: #fffefa;
+}
+.commercial-metrics .metric {
+  padding: 19px 21px;
+  gap: 7px;
+  justify-content: center;
+}
+.commercial-metrics .metric-lead {
+  background: #e9efeb;
+  border-top: 3px solid #245b78;
+  padding-top: 16px;
+}
+.commercial-metrics .metric > strong {
+  font-weight: 550;
+  letter-spacing: -0.9px;
+}
+.commercial-metrics .metric-lead > strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(25px, 2.45vw, 39px);
+  font-weight: 500;
+  color: #233d49;
+}
+.commercial-metrics .metric > small {
+  color: #637780;
+}
+.pipeline-section {
+  gap: 20px;
+}
+.pipeline-section .panel:first-child {
+  border-top: 3px solid #9cb3af;
+}
+.pipeline-section .panel:nth-child(2) {
+  border-top: 3px solid #b6a584;
+}
+.bar-track {
+  background: #e9edeb;
+  height: 10px;
+}
+.panel-foot {
+  background: #f9f9f5;
+}
+.app-main table th {
+  background: #eef1ef;
+  color: #536875;
+  font-size: 11px;
+}
+.app-main table td {
+  border-color: #e5e9e5;
+}
+.app-main table tr:hover td {
+  background: #f6f8f5;
+}
+.app-main .form input,
+.app-main .form textarea,
+.app-main .form select {
+  background: #fff;
+  border-color: #d5ddda;
+}
+.studio {
+  border-radius: 5px;
+  background: #fffefa;
+}
+.studio-nav,
+.studio-context {
+  background: #fffefa;
+}
+.studio-nav button.selected {
+  background: #e8efeb;
+  color: #245b78;
+}
+.document-area {
+  background: #eaece6;
+}
+.document-paper {
+  background: #fffefa;
+  border-color: #dce1d8;
+}
+.document-title {
+  background: #fffefa;
+  color: #223039;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 27px;
+  font-weight: 500;
+}
+.document-title:disabled,
+.document-text:disabled {
+  background: #fffefa;
+}
+.document-text {
+  background: #fffefa;
+  color: #354651;
+}
+.document-paper h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 23px;
+  font-weight: 500;
+}
+.editor-header h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 29px;
+  font-weight: 500;
+}
+.investment-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: #edf2ed;
+  border-top: 2px solid #729588;
+  border-radius: 4px;
+  padding: 14px;
+  color: #536875;
+}
+.investment-preview strong {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #233d49;
+  font-size: 25px;
+  font-weight: 500;
+}
+.investment-preview small {
+  font-size: 11px;
+}
+.studio-investment {
+  margin-bottom: 18px;
+}
+.allowance-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.allowance-count {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted);
+}
+.allowance-count strong {
+  font-family: Georgia, serif;
+  font-size: 36px;
+  color: #233d49;
+  font-weight: 500;
+}
+.allowance-body progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #245b78;
+}
+@media (max-width: 1280px) {
+  .commercial-metrics .metric {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 1024px) {
+  .commercial-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px) {
+  .pagehead h1 {
+    font-size: 28px;
+  }
+  .commercial-metrics .metric {
+    padding: 13px;
+  }
+  .commercial-metrics .metric-lead {
+    padding-top: 10px;
+  }
+  .commercial-metrics .metric-lead > strong {
+    font-size: 27px;
+  }
+}
+@media (max-width: 480px) {
+  .commercial-metrics .metric-lead > strong {
+    font-size: 25px;
+  }
+  .editor-header h1 {
+    font-size: 25px;
+  }
+  .document-title {
+    font-size: 23px;
+  }
+}

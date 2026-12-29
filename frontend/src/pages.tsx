@@ -14,7 +14,6 @@ import {
   AlertCircle,
   RotateCcw,
   ChevronDown,
-  Settings2,
 } from "lucide-react";
 import { api, post, put, download } from "./api";
 import {
@@ -72,12 +71,12 @@ export function Dashboard({
         }
       />
       <div className="dashboard-meta">
-        <span>Sales workspace</span>
+        <span>Commercial snapshot</span>
         <span>
           <CalendarDays size={14} /> As of {dateLabel(overview.as_of)}
         </span>
       </div>
-      <div className="metrics">
+      <div className="metrics commercial-metrics">
         {[
           [
             "Open pipeline",
@@ -100,14 +99,19 @@ export function Dashboard({
             overview.proposal_count + " total proposals",
           ],
         ].map(([label, value, meta]) => (
-          <div className="metric" key={label}>
+          <div
+            className={
+              "metric " + (label === "Open pipeline" ? "metric-lead" : "")
+            }
+            key={label}
+          >
             <span>{label}</span>
             <strong>{value}</strong>
             <small>{meta}</small>
           </div>
         ))}
       </div>
-      <div className="dashboard-columns">
+      <div className="dashboard-columns pipeline-section">
         <Panel
           title="Sales pipeline"
           action={<LinkButton label="View deals" onClick={() => go("deals")} />}
@@ -292,6 +296,20 @@ export function Deals({
   }
   async function start(generate: boolean) {
     if (!deal) return;
+    if (generate && deal.value_cents <= 0) {
+      setError("Enter and save a positive deal value before generating.");
+      return;
+    }
+    if (
+      generate &&
+      (form.value_cents !== deal.value_cents ||
+        form.requirements !== deal.requirements ||
+        form.title !== deal.title ||
+        form.client !== deal.client)
+    ) {
+      setError("Save your deal changes before generating a proposal.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -502,9 +520,18 @@ export function Deals({
             {deal && (
               <Panel title="Next step">
                 <div className="section-body stacked">
+                  <div className="investment-preview">
+                    <span>Proposed investment</span>
+                    <strong>
+                      {deal.value_cents > 0
+                        ? money(deal.value_cents)
+                        : "Not set"}
+                    </strong>
+                    <small>Based on the saved deal value</small>
+                  </div>
                   <Btn
                     variant="primary"
-                    disabled={busy}
+                    disabled={busy || deal.value_cents <= 0}
                     onClick={() => void start(true)}
                   >
                     Generate proposal <ArrowUpRight size={15} />
@@ -513,8 +540,9 @@ export function Deals({
                     Create blank proposal
                   </Btn>
                   <p className="small muted">
-                    The generator uses saved requirements and uploaded document
-                    text. Review all generated content before publishing.
+                    {deal.value_cents <= 0
+                      ? "Enter a positive estimated value and save the deal to generate a proposal."
+                      : "Pricing is allocated across the scope and reconciled to the saved deal value. Review the draft before publishing."}
                   </p>
                 </div>
               </Panel>
@@ -910,15 +938,14 @@ export function Agents({
           Resets at midnight UTC. Retries count toward the limit.
         </span>
       </div>
-      {!user.model_configured && (
+      {!user.generation_available && (
         <div className="notice">
           <AlertCircle size={18} />
           <span>
-            <strong>Model not configured.</strong> Set LLM_API_KEY on the
-            backend before generating proposals. Manual editing and publishing
-            remain available.
+            <strong>Proposal generation is unavailable.</strong> Contact your
+            workspace administrator. Manual editing and publishing remain
+            available.
           </span>
-          <Btn onClick={() => go("settings")}>Settings</Btn>
         </div>
       )}
       <div className="metrics narrow">
@@ -1154,7 +1181,7 @@ export function SettingsPage({
     <>
       <PageHeader
         title="Settings"
-        subtitle="Workspace profile and model configuration."
+        subtitle="Manage your workspace, account and generation allowance."
       />
       <div className="settings-grid">
         <Panel title="Workspace">
@@ -1204,25 +1231,21 @@ export function SettingsPage({
             </label>
           </div>
         </Panel>
-        <Panel title="Model connection">
-          <div className="section-body">
-            <div className="config-line">
-              <Settings2 size={19} />
-              <div>
-                <strong>{user.model}</strong>
-                <small>OpenAI-compatible provider</small>
-              </div>
-              <Status
-                value={user.model_configured ? "Configured" : "Not configured"}
-              />
+        <Panel title="Generation allowance">
+          <div className="section-body allowance-body">
+            <span className="muted small">Available today</span>
+            <div className="allowance-count">
+              <strong>{user.generation.remaining}</strong>
+              <span>of {user.generation.daily_limit} generations</span>
             </div>
+            <progress
+              aria-label="Daily generation allowance remaining"
+              max={Math.max(1, user.generation.daily_limit)}
+              value={user.generation.remaining}
+            />
             <p className="muted small">
-              Daily AI allowance: {user.generation.remaining} of{" "}
-              {user.generation.daily_limit} remaining (UTC).
-            </p>
-            <p className="muted small">
-              Configure LLM_API_KEY, LLM_MODEL and LLM_BASE_URL on the server.
-              Model credentials are never sent to the browser.
+              Resets at midnight UTC. Retries count toward the daily limit.
+              Shared application limits also apply.
             </p>
           </div>
         </Panel>
